@@ -2,12 +2,14 @@ import MapKit
 import SwiftUI
 
 public struct RouteView: View {
+    private let message: MessageHeaders?
     private let hops: [Hop]
     private let empty: String
     private let missing: Bool
     private let attribution: URL?
 
-    public init(fields: [String], empty: String) {
+    public init(message: MessageHeaders?, empty: String) {
+        self.message = message
         self.empty = empty
         let bundle = Bundle.main
         attribution = (bundle.object(forInfoDictionaryKey: "GeoIPAttributionURL") as? String)
@@ -15,10 +17,37 @@ public struct RouteView: View {
         let plugin = bundle.builtInPlugInsURL.flatMap { Bundle(url: $0.appendingPathComponent("TrackIt.appex")) }
         let database = (plugin ?? bundle).url(forResource: "city", withExtension: "mmdb")
         missing = database == nil
-        hops = Route.hops(fields, database: database)
+        hops = Route.hops(message?.received ?? [], database: database)
     }
 
     public var body: some View {
+        VStack(spacing: 0) {
+            if let message {
+                Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 5) {
+                    row("From", message.from)
+                    row("To", message.to)
+                    row("Subject", message.subject)
+                    row("Sent", message.sent)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 18).padding(.vertical, 12)
+                .background(.quaternary.opacity(0.5))
+                Divider()
+            }
+            route
+        }
+    }
+
+    private func row(_ label: String, _ value: String) -> some View {
+        GridRow(alignment: .firstTextBaseline) {
+            Text(label).foregroundStyle(.secondary).gridColumnAlignment(.trailing)
+            Text(verbatim: value.isEmpty ? "Unavailable" : value)
+                .fontWeight(label == "Subject" ? .semibold : .regular)
+                .lineLimit(1).truncationMode(.middle).textSelection(.enabled).help(value)
+        }
+    }
+
+    @ViewBuilder private var route: some View {
         if let first = hops.first {
             VStack(alignment: .leading, spacing: 10) {
                 Label("First recorded hop", systemImage: "envelope.badge")
@@ -64,8 +93,26 @@ public struct RouteView: View {
         }
     }
 
+    private var initialPosition: MapCameraPosition {
+        let points = hops.compactMap { $0.place }.map { MKMapPoint($0.coordinate) }
+        guard points.count > 1 else { return .automatic }
+        // Keep Pacific routes together when their endpoints straddle the date line.
+        let width = MKMapRect.world.width
+        let bounds = points.reduce(MKMapRect.null) { rect, point in
+            rect.union(MKMapRect(x: point.x, y: point.y, width: 1, height: 1))
+        }
+        let wrapped = points.reduce(MKMapRect.null) { rect, point in
+            let x = point.x < width / 2 ? point.x + width : point.x
+            return rect.union(MKMapRect(x: x, y: point.y, width: 1, height: 1))
+        }
+        let area = wrapped.width < bounds.width ? wrapped : bounds
+        guard max(area.width, area.height) > 1 else { return .automatic }
+        return .rect(area.insetBy(dx: -max(5000, area.width * 0.22),
+                                  dy: -max(5000, area.height * 0.55)))
+    }
+
     private var routeMap: some View {
-        Map {
+        Map(initialPosition: initialPosition) {
             ForEach(hops) { hop in
                 if let place = hop.place {
                     Marker(place.name, monogram: Text("\(hop.id)"), coordinate: place.coordinate)

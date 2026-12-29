@@ -57,21 +57,6 @@ public struct Hop: Identifiable {
 }
 
 public enum Route {
-    public static func received(in text: String) -> [String] {
-        var fields = [String]()
-        var collecting = false
-        for line in text.replacingOccurrences(of: "\r\n", with: "\n").components(separatedBy: .newlines) {
-            if line.isEmpty { break }
-            if line.first == " " || line.first == "\t" {
-                if collecting { fields[fields.count - 1] += " " + line.trimmingCharacters(in: .whitespaces) }
-            } else {
-                collecting = line.prefix(9).lowercased() == "received:"
-                if collecting { fields.append(String(line.dropFirst(9))) }
-            }
-        }
-        return fields
-    }
-
     public static func hops(_ fields: [String], database: URL?) -> [Hop] {
         // Each accepting server prepends a field. Only inspect the peer before "by".
         fields.reversed().enumerated().map { index, field in

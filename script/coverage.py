@@ -42,7 +42,7 @@ def main() -> None:
         file = ET.SubElement(coverage, "file", path=str(path.relative_to(root)))
         for number, hit in sorted(lines.items()):
             ET.SubElement(file, "lineToCover", lineNumber=str(number), covered=str(hit).lower())
-        if path.name in {"CityDB.c", "Route.swift"}:
+        if path.name in {"CityDB.c", "Route.swift", "MessageFile.swift", "MessageHeaders.swift"}:
             total += len(lines)
             covered += sum(lines.values())
     ET.ElementTree(coverage).write(root / "coverage.xml", encoding="utf-8", xml_declaration=True)

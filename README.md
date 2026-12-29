@@ -37,6 +37,7 @@ GeoTracker shows the mail servers recorded in a message's Received headers. It f
 
 - **Inbox** — Select one message in Apple Mail. Click **TrackIt** in the Mac menu bar or the GeoTracker toolbar. Allow GeoTracker to automate Mail when macOS asks. If access is denied, check System Settings > Privacy & Security > Automation.
 - **Reply or forward** — Open GeoTracker once, then enable **TrackIt** in Mail > Settings > Extensions. Click **TrackIt** in the compose toolbar. Mail requests access to all outgoing messages. The extension reads the [original message](https://developer.apple.com/documentation/mailkit/mecomposecontext/originalmessage) when you click its button. A new draft has no incoming route.
+- **Drag and drop** — Drag one message from Mail to the GeoTracker window or the TrackIt button in the toolbar or menu bar. You can also drop an email file on the Dock icon. GeoTracker reads the dropped message independently of Mail's selection. When Mail exports a temporary copy, GeoTracker removes it after reading the headers.
 - **Saved message** — Click **Open .eml** in GeoTracker. This works without Mail access.
 - **Switch back** — Use Command-Tab or click GeoTracker in the Dock to bring the route window forward without reading Mail again.
 - **Reopen or quit** — Right-click TrackIt in the Mac menu bar.
@@ -45,11 +46,11 @@ MailKit provides a [compose handler](https://developer.apple.com/documentation/m
 
 ## Read the route
 
-The first row shows the oldest recorded sending server. Each row lists the source, receiving server, IP address and time where available. The map connects adjacent locations in header order. Dashed lines show the sequence of transfers. They cannot identify the physical network path.
+The header shows From, To, Subject and the sent timestamp from the original message, even if it has no route. Hover over a long field to see its full value. The first route row shows the oldest recorded sending server. Each row lists the source, receiving server, IP address and time where available. The map connects adjacent locations in header order. Dashed lines show the sequence of transfers. They cannot identify the physical network path.
 
 Servers may hide an address or insert a private one. A provider relay, VPN or forged header can obscure the sender. Treat each location as an estimate for a server. The sender's physical location cannot be verified from these headers.
 
-GeoTracker requests the selected message's headers on demand. If MailKit omits headers, the extension checks the first 512 KiB of the original message if available. Saved files use the same limit. Parsing stops at the first blank line. GeoTracker keeps no history and sends no headers to a lookup service. Apple Maps can request map data for the visible region.
+GeoTracker requests the selected message's headers on demand. If MailKit omits the date or route headers, the extension checks the first 512 KiB of the original message if available. Saved files use the same limit. Parsing stops at the first blank line. GeoTracker keeps no history and sends no headers to a lookup service. Apple Maps can request map data for the visible region.
 
 ## Requirements
 

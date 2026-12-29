@@ -14,6 +14,7 @@ final class Delegate: NSObject, NSApplicationDelegate, NSToolbarDelegate {
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 710),
                                   styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
+    private var pendingFiles: [URL]?
     private let track = NSToolbarItem.Identifier("TrackIt")
     private let load = NSToolbarItem.Identifier("Open")
 
@@ -22,6 +23,11 @@ final class Delegate: NSObject, NSApplicationDelegate, NSToolbarDelegate {
         item.button?.target = self
         item.button?.action = #selector(statusClicked)
         item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
+        if let button = item.button {
+            let target = MessageDrop(frame: button.bounds)
+            target.configure(button: button) { [weak self] url in self?.readMessage(url) }
+            button.addSubview(target)
+        }
         window.title = "GeoTracker"
         window.isReleasedWhenClosed = false
         window.collectionBehavior.insert(.moveToActiveSpace)
@@ -33,11 +39,16 @@ final class Delegate: NSObject, NSApplicationDelegate, NSToolbarDelegate {
         toolbar.autosavesConfiguration = true
         toolbar.displayMode = .iconAndLabel
         window.toolbar = toolbar
-        if CommandLine.arguments.contains("--demo") {
-            show(["from relay.example ([8.8.8.8]) by inbox.example; 12:05 UTC",
-                  "from smtp.example ([1.0.0.1]) by relay.example; 12:04 UTC"], title: "Sample route")
+        if let urls = pendingFiles {
+            pendingFiles = nil
+            readMessage(urls.count == 1 ? urls.first : nil)
+        } else if CommandLine.arguments.contains("--demo") {
+            show(MessageHeaders(["From": ["Alice <alice@example.org>"], "To": ["Sam <sam@example.net>"],
+                                 "Subject": ["Sample delivery"], "Date": ["Tue, 29 Dec 2026 12:04:00 +0000"],
+                                 "Received": ["from relay.example ([8.8.8.8]) by inbox.example; 12:05 UTC",
+                  "from smtp.example ([1.0.0.1]) by relay.example; 12:04 UTC"]]), title: "Sample route")
         } else {
-            show([], empty: "Select one message in Apple Mail, then click TrackIt in the menu bar. Or open an .eml file.\n\nFor replies and forwards, enable TrackIt in Mail Settings under Extensions.")
+            show(nil, empty: "Select one message in Apple Mail, then click TrackIt in the menu bar. Or drop a message here or onto TrackIt in the menu bar.\n\nFor replies and forwards, enable TrackIt in Mail Settings under Extensions.")
         }
     }
 
@@ -56,12 +67,17 @@ final class Delegate: NSObject, NSApplicationDelegate, NSToolbarDelegate {
         NSApp.activate(ignoringOtherApps: true)
     }
 
-    private func show(_ fields: [String], empty: String = "No Received headers were found.", title: String = "GeoTracker") {
+    private func show(_ message: MessageHeaders?, empty: String = "No Received headers were found.", title: String = "GeoTracker") {
         window.title = title
         let frame = window.frame
-        let host = NSHostingView(rootView: RouteView(fields: fields, empty: empty))
+        let host = NSHostingView(rootView: RouteView(message: message, empty: empty))
         host.sizingOptions = []
-        window.contentView = host
+        let target = MessageDrop(frame: window.contentLayoutRect)
+        target.configure { [weak self] url in self?.readMessage(url) }
+        host.frame = target.bounds
+        host.autoresizingMask = [.width, .height]
+        target.addSubview(host)
+        window.contentView = target
         window.setFrame(frame, display: true)
         present()
     }
@@ -92,13 +108,13 @@ final class Delegate: NSObject, NSApplicationDelegate, NSToolbarDelegate {
         var error: NSDictionary?
         let response = script?.executeAndReturnError(&error)
         if let error {
-            show([], empty: (error[NSAppleScript.errorNumber] as? Int) == -1743
+            show(nil, empty: (error[NSAppleScript.errorNumber] as? Int) == -1743
                  ? "Allow GeoTracker to control Mail in System Settings > Privacy & Security > Automation."
                  : "Mail could not return the headers. Open the message and try again, or open an .eml file.")
         } else if let headers = response?.stringValue, !headers.isEmpty {
-            show(Route.received(in: headers))
+            show(MessageHeaders(text: headers))
         } else {
-            show([], empty: "Select exactly one message in Apple Mail, then click TrackIt.")
+            show(nil, empty: "Select exactly one message in Apple Mail, then click TrackIt.")
         }
     }
 
@@ -106,13 +122,26 @@ final class Delegate: NSObject, NSApplicationDelegate, NSToolbarDelegate {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [UTType(filenameExtension: "eml") ?? .data]
         guard panel.runModal() == .OK, let url = panel.url else { return }
+        readMessage(url)
+    }
+
+    func application(_: NSApplication, open urls: [URL]) {
+        if window.toolbar == nil {
+            pendingFiles = urls
+        } else {
+            readMessage(urls.count == 1 ? urls.first : nil)
+        }
+    }
+
+    private func readMessage(_ url: URL?) {
+        guard let url else {
+            show(nil, empty: "Drop one email at a time. If Mail cannot export it, save it as an .eml file.")
+            return
+        }
         do {
-            let handle = try FileHandle(forReadingFrom: url)
-            defer { try? handle.close() }
-            let data = try handle.read(upToCount: 512 * 1024) ?? Data()
-            show(Route.received(in: String(decoding: data, as: UTF8.self)), title: "Saved message")
+            show(try MessageFile.headers(at: url), title: "Email route")
         } catch {
-            show([], empty: "Unable to read the selected file.")
+            show(nil, empty: "Unable to read this email. Choose a single .eml file.")
         }
     }
 
@@ -131,6 +160,16 @@ final class Delegate: NSObject, NSApplicationDelegate, NSToolbarDelegate {
         button.image = NSImage(systemSymbolName: id == track ? "mappin.and.ellipse" : "folder", accessibilityDescription: button.label)
         button.target = self
         button.action = id == track ? #selector(trace) : #selector(openFile)
+        if id == track, let image = button.image {
+            let control = NSButton(image: image, target: self, action: #selector(trace))
+            control.bezelStyle = .texturedRounded
+            control.toolTip = "Drop one email here or click to trace the Mail selection"
+            control.sizeToFit()
+            let target = MessageDrop(frame: control.bounds)
+            target.configure(button: control) { [weak self] url in self?.readMessage(url) }
+            control.addSubview(target)
+            button.view = control
+        }
         return button
     }
 }
