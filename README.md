@@ -38,6 +38,7 @@ GeoTracker shows the mail servers recorded in a message's Received headers. It f
 - **Inbox** — Select one message in Apple Mail. Click **TrackIt** in the Mac menu bar or the GeoTracker toolbar. Allow GeoTracker to automate Mail when macOS asks. If access is denied, check System Settings > Privacy & Security > Automation.
 - **Reply or forward** — Open GeoTracker once, then enable **TrackIt** in Mail > Settings > Extensions. Click **TrackIt** in the compose toolbar. Mail requests access to all outgoing messages. The extension reads the [original message](https://developer.apple.com/documentation/mailkit/mecomposecontext/originalmessage) when you click its button. A new draft has no incoming route.
 - **Saved message** — Click **Open .eml** in GeoTracker. This works without Mail access.
+- **Switch back** — Use Command-Tab or click GeoTracker in the Dock to bring the route window forward without reading Mail again.
 - **Reopen or quit** — Right-click TrackIt in the Mac menu bar.
 
 MailKit provides a [compose handler](https://developer.apple.com/documentation/mailkit/mecomposesessionhandler). Its [incoming message handler](https://developer.apple.com/documentation/mailkit/memessageactionhandler) runs at download time. Apple provides no public extension point for a custom button on the inbox toolbar. You can customise GeoTracker's own toolbar.

@@ -24,6 +24,7 @@ final class Delegate: NSObject, NSApplicationDelegate, NSToolbarDelegate {
         item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
         window.title = "GeoTracker"
         window.isReleasedWhenClosed = false
+        window.collectionBehavior.insert(.moveToActiveSpace)
         window.minSize = NSSize(width: 460, height: 550)
         window.center()
         let toolbar = NSToolbar(identifier: "Route")
@@ -38,6 +39,11 @@ final class Delegate: NSObject, NSApplicationDelegate, NSToolbarDelegate {
         } else {
             show([], empty: "Select one message in Apple Mail, then click TrackIt in the menu bar. Or open an .eml file.\n\nFor replies and forwards, enable TrackIt in Mail Settings under Extensions.")
         }
+    }
+
+    func applicationDidBecomeActive(_: Notification) {
+        guard window.toolbar != nil, window.attachedSheet == nil else { return }
+        window.makeKeyAndOrderFront(nil)
     }
 
     func applicationShouldHandleReopen(_: NSApplication, hasVisibleWindows _: Bool) -> Bool {

@@ -22,8 +22,6 @@
 	<string>https://db-ip.com</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>14.0</string>
-	<key>LSUIElement</key>
-	<true/>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>TrackIt reads the delivery headers of the selected Mail message to show its route.</string>
 	<key>NSPrincipalClass</key>
