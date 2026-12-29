@@ -23,5 +23,5 @@ jobs:
         with:
           languages: swift,c-cpp
           build-mode: manual
-      - run: swift build --force-resolved-versions -c release
+      - run: swift build --force-resolved-versions --build-system native -c release
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
