@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Test delivery routes and IP lookup
+        run: make test
+      - name: Build app and verify embedded extension
+        env:
+          SIGN_IDENTITY: "-"
+          BUILD_CONFIGURATION: release
+        run: make build

@@ -17,3 +17,7 @@ dependencies:
 
 test: dependencies
 	swift test --enable-code-coverage
+
+.PHONY: icon
+icon:
+	swift script/icon.swift

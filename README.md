@@ -5,6 +5,12 @@
 <p>
   <img align="left" hspace="20" src="Assets/GeoTracker.png" width="200" alt="GeoTracker envelope and map pin" />
   <a href="#requirements"><img alt="macOS 14+" src="https://img.shields.io/badge/apple-macOS%2014%2B-lightgrey?logo=apple&amp;logoColor=white" /></a>
+  <a href="https://github.com/stephenlclarke/geo-tracker/actions/workflows/ci.yml?query=branch%3Amain"><img alt="CI on main" src="https://github.com/stephenlclarke/geo-tracker/actions/workflows/ci.yml/badge.svg?branch=main" /></a>
+  <a href="Package.swift"><img alt="Swift 6" src="https://img.shields.io/badge/Swift-6-F05138?logo=swift&amp;logoColor=white" /></a>
+</p>
+
+<p>
+  <img alt="Repository visitors" src="https://visitor-badge.laobi.icu/badge?page_id=stephenlclarke.geo-tracker" />
 </p>
 <br clear="left" />
 
@@ -15,7 +21,7 @@ GeoTracker shows the mail servers recorded in a message's Received headers. It f
 ## Use TrackIt
 
 - **Inbox** — Select one message in Apple Mail. Click **TrackIt** in the Mac menu bar or the GeoTracker toolbar. Allow GeoTracker to automate Mail when macOS asks. If access is denied, check System Settings > Privacy & Security > Automation.
-- **Reply or forward** — Open GeoTracker once, then enable **TrackIt** in Mail > Settings > Extensions. Click the extension button in the compose window. It uses the [original message](https://developer.apple.com/documentation/mailkit/mecomposecontext/originalmessage) when Mail supplies it. A new draft has no incoming route.
+- **Reply or forward** — Open GeoTracker once, then enable **TrackIt** in Mail > Settings > Extensions. Click **TrackIt** in the compose toolbar. Mail requests access to all outgoing messages. The extension reads the [original message](https://developer.apple.com/documentation/mailkit/mecomposecontext/originalmessage) when you click its button. A new draft has no incoming route.
 - **Saved message** — Click **Open .eml** in GeoTracker. This works without Mail access.
 - **Reopen or quit** — Right-click TrackIt in the Mac menu bar.
 
@@ -39,6 +45,7 @@ Use macOS 14 or later, Xcode with Swift 6 and an Apple Development signing ident
 | --- | --- |
 | `make dependencies` | Fetch and verify the database and build the static reader before opening Package.swift in Xcode |
 | `make test` | Run the header and IP tests with coverage |
+| `make icon` | Regenerate the shared app and README icon in Assets/GeoTracker.png |
 | `make build` | Build and sign dist/GeoTracker.app with TrackIt.appex |
 | `make run` | Launch the app |
 | `make demo` | Show two synthetic hops without reading Mail |
