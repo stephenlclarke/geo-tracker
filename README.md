@@ -74,7 +74,7 @@ For a live check, use a message you control. Compare the route with Mail > View 
 
 ## Continuous integration
 
-CI runs the tests and builds an ad hoc signed app. Pushes to main also check the [SonarQube Cloud project](https://sonarcloud.io/dashboard?id=stephenlclarke_geo-tracker) using the commit SHA as the version and the previous version as the new code baseline. The coverage badge measures the route parser and database lookup. The app, extension UI and build scripts require separate checks. CodeQL analyses Swift and C on macOS.
+CI runs the tests and builds an ad hoc signed app. Pushes to main also check the [SonarQube Cloud project](https://sonarcloud.io/dashboard?id=stephenlclarke_geo-tracker) using the commit SHA as the version and the previous version as the new code baseline. The coverage badge measures the route parser and database lookup. The app, extension UI and build scripts require separate checks. CodeQL uses [direct compiler calls](script/codeql-build.sh) for all Swift and C product targets on macOS. CI separately builds the complete Swift package.
 
 ### Local GitHub Actions runner
 
