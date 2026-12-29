@@ -36,6 +36,7 @@ GeoTracker shows the mail servers recorded in a message's Received headers. It f
 ## Use TrackIt
 
 - **Inbox** — Select one message in Apple Mail. Click **TrackIt** in the Mac menu bar or the GeoTracker toolbar. Allow GeoTracker to automate Mail when macOS asks. If access is denied, check System Settings > Privacy & Security > Automation.
+- **Follow Mail selection** — Press Command-comma in GeoTracker and enable **Follow Mail selection**. Keep the route window visible beside Mail. While Mail is active, GeoTracker checks the selection about once a second and reads the headers when you select a different message. It leaves keyboard focus in Mail. Close or minimise the route window to pause updates. This feature uses Mail Automation and is off by default.
 - **Reply or forward** — Open GeoTracker once, then enable **TrackIt** in Mail > Settings > Extensions. Click **TrackIt** in the compose toolbar. Mail requests access to all outgoing messages. The extension reads the [original message](https://developer.apple.com/documentation/mailkit/mecomposecontext/originalmessage) when you click its button. A new draft has no incoming route.
 - **Drag and drop** — Drag one message from Mail to the GeoTracker window or the TrackIt button in the toolbar or menu bar. You can also drop an email file on the Dock icon. GeoTracker reads the dropped message independently of Mail's selection. When Mail exports a temporary copy, GeoTracker removes it after reading the headers.
 - **Saved message** — Click **Open .eml** in GeoTracker. This works without Mail access.
@@ -49,11 +50,13 @@ MailKit provides a [compose handler](https://developer.apple.com/documentation/m
 
 The header shows From, To, Subject and the sent timestamp from the original message, even if it has no route. Hover over a long field to see its full value. The first route row shows the oldest recorded sending server. Each row lists the source, receiving server, IP address and time where available. The map connects adjacent locations in header order. Dashed lines show the sequence of transfers. They cannot identify the physical network path.
 
+For each public IP, GeoTracker looks up the network operator and autonomous system number (ASN) locally. For example, Twilio SendGrid operates AS11377. The operator may differ from the registered IP owner and the sender. Private addresses and hops without an IP have no public operator to display.
+
 The summary identifies the first relay with a location estimate and its hop number. Earlier hops remain in the list. Different IP addresses can share one estimated location, especially when senders use the same delivery service. For nearby relays, the map opens at city scale.
 
 Servers may hide an address or insert a private one. A provider relay, VPN or forged header can obscure the sender. Treat each location as an estimate for a server. The sender's physical location cannot be verified from these headers.
 
-GeoTracker requests the selected message's headers on demand. If MailKit omits the date or route headers, the extension checks the first 512 KiB of the original message if available. Saved files use the same limit. Parsing stops at the first blank line. GeoTracker keeps no history and sends no headers to a lookup service. Apple Maps can request map data for the visible region.
+GeoTracker requests the selected message's headers on demand or when you enable **Follow Mail selection**. If MailKit omits the date or route headers, the extension checks the first 512 KiB of the original message if available. Saved files use the same limit. Parsing stops at the first blank line. GeoTracker keeps no history and sends no headers to a lookup service. Apple Maps can request map data for the visible region.
 
 ## Requirements
 
@@ -63,7 +66,7 @@ Use macOS 14 or later, Xcode with Swift 6 and an Apple Development signing ident
 
 | Command | Result |
 | --- | --- |
-| `make dependencies` | Fetch and verify the database and build the static reader before opening Package.swift in Xcode |
+| `make dependencies` | Fetch and verify both databases and build the static reader before opening Package.swift in Xcode |
 | `make test` | Run the header and IP tests with coverage |
 | `make icon` | Regenerate the shared app and README icon in Assets/GeoTracker.png |
 | `make build` | Build and sign dist/GeoTracker.app with TrackIt.appex |
@@ -91,6 +94,6 @@ Only run reviewed code on this Mac. The guard checks the repository, actor, even
 
 ## Data and licences
 
-[IP Geolocation by DB-IP](https://db-ip.com) uses the December 2026 [IP to City Lite database](https://db-ip.com/db/download/ip-to-city-lite) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The build decompresses the database without changing its contents. To refresh it, update the download month and verified uncompressed SHA-256 in [dependencies.sh](script/dependencies.sh), then check the test locations.
+[IP Geolocation by DB-IP](https://db-ip.com) uses the December 2026 [IP to City Lite](https://db-ip.com/db/download/ip-to-city-lite) and [IP to ASN Lite](https://db-ip.com/db/download/ip-to-asn-lite) databases under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The build decompresses both databases without changing their contents. To refresh them, update the download month and verified uncompressed SHA-256 hashes in [dependencies.sh](script/dependencies.sh), then check the test locations and operators.
 
 The app links [libmaxminddb](https://github.com/maxmind/libmaxminddb) 1.14.1 statically. Its licence and notice are bundled in TrackIt.appex.

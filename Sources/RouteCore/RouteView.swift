@@ -21,8 +21,9 @@ public struct RouteView: View {
             .flatMap(URL.init(string:))
         let plugin = bundle.builtInPlugInsURL.flatMap { Bundle(url: $0.appendingPathComponent("TrackIt.appex")) }
         let database = (plugin ?? bundle).url(forResource: "city", withExtension: "mmdb")
+        let networks = (plugin ?? bundle).url(forResource: "asn", withExtension: "mmdb")
         missing = database == nil
-        hops = Route.hops(message?.received ?? [], database: database)
+        hops = Route.hops(message?.received ?? [], database: database, networks: networks)
     }
 
     public var body: some View {
@@ -76,6 +77,11 @@ public struct RouteView: View {
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(hop.location).bold()
                                     Text(hop.source + (hop.receiver.map { " → " + $0 } ?? ""))
+                                    if let network = hop.network {
+                                        Text(network.label).help(network.organisation)
+                                    } else if let ip = hop.ip, publicAddress(ip) {
+                                        Text("Network operator unknown").foregroundStyle(.secondary)
+                                    }
                                     if let ip = hop.ip { Text(ip).monospaced().foregroundStyle(.secondary) }
                                     if let time = hop.timestamp { Text(time).font(.caption).foregroundStyle(.secondary) }
                                 }.textSelection(.enabled)
@@ -103,6 +109,9 @@ public struct RouteView: View {
                 if let ip = relay.ip { Text(ip).monospaced().textSelection(.enabled) }
             }.font(.callout).foregroundStyle(.secondary)
             Text(relay.location).font(.title.bold()).lineLimit(2)
+            if let network = relay.network {
+                Text("Network operator: " + network.label).font(.callout).help(network.organisation)
+            }
             Text(relay.id == 1
                  ? "This is an estimated server location. The sender may be elsewhere."
                  : "Earlier hops could not be mapped. This estimate is for the mail server only.")

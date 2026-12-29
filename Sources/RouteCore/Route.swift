@@ -41,11 +41,31 @@ func publicAddress(_ ip: String) -> Bool {
     }
 }
 
+public struct Network: Equatable {
+    public let organisation: String
+    public let number: UInt32
+
+    public var label: String {
+        let name = number == 11377 && organisation == "SendGrid, Inc." ? "Twilio SendGrid" : organisation
+        return "\(name) · AS\(number)"
+    }
+
+    static func find(_ ip: String, in file: URL) -> Network? {
+        guard publicAddress(ip) else { return nil }
+        var name = [CChar](repeating: 0, count: 512)
+        var number: UInt32 = 0
+        guard lookupNetwork(file.path, ip, &name, name.count, &number) else { return nil }
+        return Network(organisation: name.withUnsafeBufferPointer { String(cString: $0.baseAddress!) },
+                       number: number)
+    }
+}
+
 public struct Hop: Identifiable {
     public let id: Int
     public let source: String
     public let receiver: String?
     public let ip: String?
+    public let network: Network?
     public let place: Place?
     public let timestamp: String?
 
@@ -57,7 +77,7 @@ public struct Hop: Identifiable {
 }
 
 public enum Route {
-    public static func hops(_ fields: [String], database: URL?) -> [Hop] {
+    public static func hops(_ fields: [String], database: URL?, networks: URL? = nil) -> [Hop] {
         // Each accepting server prepends a field. Only inspect the peer before "by".
         fields.reversed().enumerated().map { index, field in
             let parts = field.split(separator: ";", maxSplits: 1, omittingEmptySubsequences: false)
@@ -74,9 +94,10 @@ public enum Route {
             } else {
                 nil
             }
+            let network = ip.flatMap { address in networks.flatMap { Network.find(address, in: $0) } }
             return Hop(id: index + 1, source: sender.first ?? "Unknown source",
                        receiver: by + 1 < words.count ? words[by + 1] : nil,
-                       ip: ip, place: place,
+                       ip: ip, network: network, place: place,
                        timestamp: parts.count == 2 ? parts[1].trimmingCharacters(in: .whitespacesAndNewlines) : nil)
         }
     }

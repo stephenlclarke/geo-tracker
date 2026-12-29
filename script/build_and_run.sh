@@ -31,7 +31,7 @@ package() {
         --entitlements "Assets/$name.entitlements" "$target"
 }
 mkdir -p "$plugin/Contents/Resources"
-cp .build/city.mmdb .build/maxmind/{NOTICE,LICENSE} "$plugin/Contents/Resources/"
+cp .build/{city,asn}.mmdb .build/maxmind/{NOTICE,LICENSE} "$plugin/Contents/Resources/"
 package TrackIt "$plugin"
 package GeoTracker "$app"
 codesign --verify --deep --strict --verbose=2 "$app"

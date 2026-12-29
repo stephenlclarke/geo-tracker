@@ -109,3 +109,14 @@ func malformedHeaderRemainsReadable(_ value: String) {
     #expect(first.place == second.place)
     #expect(second.place != third.place)
 }
+
+@Test func relayNetworksAreIndependentOfLocation() {
+    let networks = database.deletingLastPathComponent().appendingPathComponent("asn.mmdb")
+    let hops = Route.hops(["from [IPv6:2606:4700:4700::1111]", "from [159.183.162.1]",
+                           "from [10.0.0.1]", "by hidden"], database: nil, networks: networks)
+    #expect(hops.map(\.network?.number) == [nil, nil, 11377, 13335])
+    #expect(hops[2].network?.label == "Twilio SendGrid · AS11377")
+    #expect(hops[3].network?.label == "Cloudflare, Inc. · AS13335")
+    #expect(Network.find("8.8.8.8", in: database) == nil)
+    #expect(Network.find("8.8.8.8", in: networks.appendingPathComponent("missing")) == nil)
+}

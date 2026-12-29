@@ -6,7 +6,7 @@ import SwiftUI
 @main
 struct GeoTracker: App {
     @NSApplicationDelegateAdaptor(Delegate.self) var delegate
-    var body: some Scene { Settings { SettingsView() } }
+    var body: some Scene { Settings { SettingsView(onFollowChange: delegate.setFollowing) } }
 }
 
 @MainActor
@@ -14,6 +14,7 @@ final class Delegate: NSObject, NSApplicationDelegate, NSToolbarDelegate {
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 780),
                                   styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
+    private let selection = MailSelection()
     private var pendingDrop: UUID?
     private var pendingFiles: [URL]?
     private let track = NSToolbarItem.Identifier("TrackIt")
@@ -40,6 +41,7 @@ final class Delegate: NSObject, NSApplicationDelegate, NSToolbarDelegate {
         toolbar.autosavesConfiguration = true
         toolbar.displayMode = .iconAndLabel
         window.toolbar = toolbar
+        setFollowing(UserDefaults.standard.bool(forKey: MailSelection.preference))
         if let urls = pendingFiles {
             pendingFiles = nil
             readMessage(urls.count == 1 ? urls.first : nil)
@@ -69,7 +71,7 @@ final class Delegate: NSObject, NSApplicationDelegate, NSToolbarDelegate {
         NSApp.activate(ignoringOtherApps: true)
     }
 
-    private func show(_ message: MessageHeaders?, empty: String = "No Received headers were found.", title: String = "GeoTracker") {
+    private func show(_ message: MessageHeaders?, empty: String = "No Received headers were found.", title: String = "GeoTracker", activate: Bool = true) {
         pendingDrop = nil
         window.title = title
         let frame = window.frame
@@ -82,7 +84,7 @@ final class Delegate: NSObject, NSApplicationDelegate, NSToolbarDelegate {
         target.addSubview(host)
         window.contentView = target
         window.setFrame(frame, display: true)
-        present()
+        if activate { present() }
     }
 
     @objc private func statusClicked() {
@@ -98,26 +100,37 @@ final class Delegate: NSObject, NSApplicationDelegate, NSToolbarDelegate {
 
     @objc private func reveal() { present() }
 
-    @objc private func trace() {
-        let script = NSAppleScript(source: """
-            with timeout of 15 seconds
-                tell application id "com.apple.mail"
-                    set chosen to selection
-                    if (count of chosen) is not 1 then return ""
-                    return all headers of item 1 of chosen
-                end tell
-            end timeout
-            """)
-        var error: NSDictionary?
-        let response = script?.executeAndReturnError(&error)
-        if let error {
-            show(nil, empty: (error[NSAppleScript.errorNumber] as? Int) == -1743
-                 ? "Allow GeoTracker to control Mail in System Settings > Privacy & Security > Automation."
-                 : "Mail could not return the headers. Open the message and try again, or open an .eml file.")
-        } else if let headers = response?.stringValue, !headers.isEmpty {
-            show(MessageHeaders(text: headers))
-        } else {
-            show(nil, empty: "Select exactly one message in Apple Mail, then click TrackIt.")
+    func setFollowing(_ enabled: Bool) {
+        if !enabled && window.title == "Following Mail" { window.title = "GeoTracker" }
+        selection.configure(enabled: enabled) { [weak self] in
+            guard let self, self.window.occlusionState.contains(.visible),
+                  self.window.attachedSheet == nil, self.pendingDrop == nil,
+                  NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.mail"
+            else { return }
+            self.updateSelection(automatic: true)
+        }
+    }
+
+    @objc private func trace() { updateSelection(automatic: false) }
+
+    private func updateSelection(automatic: Bool) {
+        switch selection.read(automatic: automatic) {
+        case .unchanged: return
+        case .headers(let text):
+            show(MessageHeaders(text: text), title: automatic ? "Following Mail" : "GeoTracker", activate: !automatic)
+        case .empty:
+            show(nil, empty: automatic ? "Select one message in Apple Mail." :
+                 "Select exactly one message in Apple Mail, then click TrackIt.", activate: !automatic)
+        case .denied:
+            if automatic {
+                UserDefaults.standard.set(false, forKey: MailSelection.preference)
+                setFollowing(false)
+            }
+            show(nil, empty: "Allow GeoTracker to control Mail in System Settings > Privacy & Security > Automation.",
+                 activate: !automatic)
+        case .unavailable:
+            show(nil, empty: "Mail could not return the headers. Open the message and try again, or open an .eml file.",
+                 activate: !automatic)
         }
     }
 

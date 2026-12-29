@@ -24,10 +24,15 @@ if [[ ! -f maxmind/lib/libmaxminddb.a || ! -f maxmind/NOTICE ]]; then
     ) >maxmind.log
 fi
 
-digest=dc396b232a99182db699de768ac8348556b8c6a4c7c5b2bd50620c521560a9dd
-if [[ ! -f city.mmdb ]] || ! verify "$digest" city.mmdb; then
-    curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 https://download.db-ip.com/free/dbip-city-lite-2026-12.mmdb.gz -o city.mmdb.gz
-    gzip -dc city.mmdb.gz >city.tmp
-    verify "$digest" city.tmp
-    mv city.tmp city.mmdb
-fi
+database() {
+    local kind="$1" digest="$2" file="$1.mmdb"
+    if [[ ! -f "$file" ]] || ! verify "$digest" "$file"; then
+        curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 "https://download.db-ip.com/free/dbip-$kind-lite-2026-12.mmdb.gz" -o "$file.gz"
+        gzip -dc "$file.gz" >"$file.tmp"
+        verify "$digest" "$file.tmp"
+        mv "$file.tmp" "$file"
+    fi
+}
+
+database city dc396b232a99182db699de768ac8348556b8c6a4c7c5b2bd50620c521560a9dd
+database asn c9d3c3f57a9dc394e754094f5ff8d596857066efd4a5a862afe817bc97b98f66

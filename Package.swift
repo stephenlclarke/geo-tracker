@@ -15,6 +15,6 @@ let package = Package(
         .executableTarget(name: "TrackIt", dependencies: ["RouteCore"],
                           swiftSettings: [.unsafeFlags(["-application-extension"])],
                           linkerSettings: [.unsafeFlags(["-Xlinker", "-e", "-Xlinker", "_NSExtensionMain"])]),
-        .testTarget(name: "RouteCoreTests", dependencies: ["RouteCore"])
+        .testTarget(name: "RouteCoreTests", dependencies: ["RouteCore", "GeoTracker"])
     ]
 )
