@@ -76,6 +76,16 @@ For a live check, use a message you control. Compare the route with Mail > View 
 
 CI runs the tests and builds an ad hoc signed app. Pushes to main also check the [SonarQube Cloud project](https://sonarcloud.io/dashboard?id=stephenlclarke_geo-tracker) using the commit SHA as the version and the previous version as the new code baseline. The coverage badge measures the route parser and database lookup. The app, extension UI and build scripts require separate checks. CodeQL analyses Swift and C on macOS.
 
+### Local GitHub Actions runner
+
+Owner pushes and manual runs on main use a dedicated Apple Silicon Mac for CI and CodeQL. The runner labels are `self-hosted`, `macOS`, `ARM64` and `geo-tracker`. The two workflows share one runner, so their jobs run in sequence. If the Mac is asleep or offline, local jobs wait for it. Pull requests, forks, other actors and other branches use GitHub-hosted macOS runners. SonarQube Cloud receives analysis reports and GitHub receives CodeQL results.
+
+The runner is a per-user launchd service in `~/.local/share/geo-tracker-runner`. Run `./svc.sh status`, `./svc.sh stop` or `./svc.sh start` from that directory. The Mac needs Xcode, Homebrew, Python 3 and SonarScanner. CI signs its test bundle ad hoc and leaves the installed GeoTracker process running.
+
+When replacing the runner, use the repository's Settings > Actions > Runners instructions. Before starting the service, install a reviewed copy of [runner-guard.sh](script/runner-guard.sh) outside the checkout in the runner directory. Set `ACTIONS_RUNNER_HOOK_JOB_STARTED` in the runner's `.env` to the absolute path of that executable. Run `./script/test-runner-guard.sh` from the repository to check the allowed and rejected events. Update the installed copy separately if the policy changes.
+
+Only run reviewed code on this Mac. The guard checks the repository, actor, event, branch and workflow before the steps start. Jobs run with the logged-in user's permissions. The runner is not a sandbox. See [GitHub's runner security guidance](https://docs.github.com/en/actions/reference/security/secure-use#hardening-for-self-hosted-runners).
+
 ## Data and licences
 
 [IP Geolocation by DB-IP](https://db-ip.com) uses the December 2026 [IP to City Lite database](https://db-ip.com/db/download/ip-to-city-lite) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The build decompresses the database without changing its contents. To refresh it, update the download month and verified uncompressed SHA-256 in [dependencies.sh](script/dependencies.sh), then check the test locations.

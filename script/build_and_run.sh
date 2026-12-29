@@ -10,7 +10,10 @@ mode="${1:---run}"
 ./script/dependencies.sh
 swift build -c "$configuration"
 bin="$(swift build -c "$configuration" --show-bin-path)"
-pkill -x GeoTracker || true
+# CI shares the Mac with the installed app. Packaging must leave it running.
+if [[ "$mode" != --build ]]; then
+    pkill -x GeoTracker || true
+fi
 mkdir -p .build/AppIcon.iconset
 for size in 16 32 128 256 512; do
     double=$((size * 2))
