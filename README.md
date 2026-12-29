@@ -39,6 +39,7 @@ GeoTracker shows the mail servers recorded in a message's Received headers. It f
 - **Reply or forward** — Open GeoTracker once, then enable **TrackIt** in Mail > Settings > Extensions. Click **TrackIt** in the compose toolbar. Mail requests access to all outgoing messages. The extension reads the [original message](https://developer.apple.com/documentation/mailkit/mecomposecontext/originalmessage) when you click its button. A new draft has no incoming route.
 - **Drag and drop** — Drag one message from Mail to the GeoTracker window or the TrackIt button in the toolbar or menu bar. You can also drop an email file on the Dock icon. GeoTracker reads the dropped message independently of Mail's selection. When Mail exports a temporary copy, GeoTracker removes it after reading the headers.
 - **Saved message** — Click **Open .eml** in GeoTracker. This works without Mail access.
+- **Settings** — Press Command-comma in GeoTracker to show or hide the message details and route map. These settings apply to the app window.
 - **Switch back** — Use Command-Tab or click GeoTracker in the Dock to bring the route window forward without reading Mail again.
 - **Reopen or quit** — Right-click TrackIt in the Mac menu bar.
 
@@ -47,6 +48,8 @@ MailKit provides a [compose handler](https://developer.apple.com/documentation/m
 ## Read the route
 
 The header shows From, To, Subject and the sent timestamp from the original message, even if it has no route. Hover over a long field to see its full value. The first route row shows the oldest recorded sending server. Each row lists the source, receiving server, IP address and time where available. The map connects adjacent locations in header order. Dashed lines show the sequence of transfers. They cannot identify the physical network path.
+
+The summary identifies the first relay with a location estimate and its hop number. Earlier hops remain in the list. Different IP addresses can share one estimated location, especially when senders use the same delivery service. For nearby relays, the map opens at city scale.
 
 Servers may hide an address or insert a private one. A provider relay, VPN or forged header can obscure the sender. Treat each location as an estimate for a server. The sender's physical location cannot be verified from these headers.
 

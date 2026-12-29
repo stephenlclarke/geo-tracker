@@ -6,7 +6,7 @@ import SwiftUI
 @main
 struct GeoTracker: App {
     @NSApplicationDelegateAdaptor(Delegate.self) var delegate
-    var body: some Scene { Settings { EmptyView() } }
+    var body: some Scene { Settings { SettingsView() } }
 }
 
 @MainActor
@@ -14,6 +14,7 @@ final class Delegate: NSObject, NSApplicationDelegate, NSToolbarDelegate {
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 780),
                                   styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
+    private var pendingDrop: UUID?
     private var pendingFiles: [URL]?
     private let track = NSToolbarItem.Identifier("TrackIt")
     private let load = NSToolbarItem.Identifier("Open")
@@ -25,7 +26,7 @@ final class Delegate: NSObject, NSApplicationDelegate, NSToolbarDelegate {
         item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
         if let button = item.button {
             let target = MessageDrop(frame: button.bounds)
-            target.configure(button: button) { [weak self] url in self?.readMessage(url) }
+            target.configure(button: button) { [weak self] in self?.beginDrop() }
             button.addSubview(target)
         }
         window.title = "GeoTracker"
@@ -53,7 +54,8 @@ final class Delegate: NSObject, NSApplicationDelegate, NSToolbarDelegate {
     }
 
     func applicationDidBecomeActive(_: Notification) {
-        guard window.toolbar != nil, window.attachedSheet == nil else { return }
+        guard window.toolbar != nil, window.attachedSheet == nil,
+              NSApp.keyWindow == nil || NSApp.keyWindow === window else { return }
         window.makeKeyAndOrderFront(nil)
     }
 
@@ -68,12 +70,13 @@ final class Delegate: NSObject, NSApplicationDelegate, NSToolbarDelegate {
     }
 
     private func show(_ message: MessageHeaders?, empty: String = "No Received headers were found.", title: String = "GeoTracker") {
+        pendingDrop = nil
         window.title = title
         let frame = window.frame
-        let host = NSHostingView(rootView: RouteView(message: message, empty: empty))
+        let host = NSHostingView(rootView: MessageView(message: message, empty: empty))
         host.sizingOptions = []
         let target = MessageDrop(frame: window.contentLayoutRect)
-        target.configure { [weak self] url in self?.readMessage(url) }
+        target.configure { [weak self] in self?.beginDrop() }
         host.frame = target.bounds
         host.autoresizingMask = [.width, .height]
         target.addSubview(host)
@@ -133,6 +136,16 @@ final class Delegate: NSObject, NSApplicationDelegate, NSToolbarDelegate {
         }
     }
 
+    // All three drop targets share one request. Mail may finish exports out of order.
+    private func beginDrop() -> MessageDrop.Receiver {
+        let id = UUID()
+        pendingDrop = id
+        return { [weak self] url in
+            guard let self, self.pendingDrop == id else { return }
+            self.readMessage(url)
+        }
+    }
+
     private func readMessage(_ url: URL?) {
         guard let url else {
             show(nil, empty: "Drop one email at a time. If Mail cannot export it, save it as an .eml file.")
@@ -166,7 +179,7 @@ final class Delegate: NSObject, NSApplicationDelegate, NSToolbarDelegate {
             control.toolTip = "Drop one email here or click to trace the Mail selection"
             control.sizeToFit()
             let target = MessageDrop(frame: control.bounds)
-            target.configure(button: control) { [weak self] url in self?.readMessage(url) }
+            target.configure(button: control) { [weak self] in self?.beginDrop() }
             control.addSubview(target)
             button.view = control
         }

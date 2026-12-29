@@ -4,12 +4,13 @@ import UniformTypeIdentifiers
 /// A normal container for the route view, or a transparent layer on the status button.
 @MainActor
 final class MessageDrop: NSView {
-    private var receive: (@MainActor (URL?) -> Void)?
+    typealias Receiver = @MainActor (URL?) -> Void
+    private var begin: (() -> Receiver?)?
     private weak var button: NSButton?
 
-    func configure(button: NSButton? = nil, receive: @escaping @MainActor (URL?) -> Void) {
+    func configure(button: NSButton? = nil, begin: @escaping () -> Receiver?) {
         self.button = button
-        self.receive = receive
+        self.begin = begin
         autoresizingMask = [.width, .height]
         let promises = NSFilePromiseReceiver.readableDraggedTypes.map { NSPasteboard.PasteboardType($0) }
         registerForDraggedTypes(promises + [.fileURL])
@@ -56,7 +57,7 @@ final class MessageDrop: NSView {
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
         layer?.borderWidth = 0
-        guard let drop = input(sender.draggingPasteboard), let receive else { return false }
+        guard let drop = input(sender.draggingPasteboard), let receive = begin?() else { return false }
         switch drop {
         case .file(let url): receive(url)
         case .promise(let promise): fulfil(promise, receive: receive)

@@ -8,7 +8,12 @@ public struct RouteView: View {
     private let missing: Bool
     private let attribution: URL?
 
-    public init(message: MessageHeaders?, empty: String) {
+    private let showDetails: Bool
+    private let showMap: Bool
+
+    public init(message: MessageHeaders?, empty: String, showDetails: Bool = true, showMap: Bool = true) {
+        self.showDetails = showDetails
+        self.showMap = showMap
         self.message = message
         self.empty = empty
         let bundle = Bundle.main
@@ -22,7 +27,7 @@ public struct RouteView: View {
 
     public var body: some View {
         VStack(spacing: 0) {
-            if let message {
+            if showDetails, let message {
                 Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 5) {
                     row("From", message.from)
                     row("To", message.to)
@@ -50,13 +55,9 @@ public struct RouteView: View {
     @ViewBuilder private var route: some View {
         if let first = hops.first {
             VStack(alignment: .leading, spacing: 10) {
-                Label("First recorded hop", systemImage: "envelope.badge")
-                    .font(.headline).foregroundStyle(.secondary)
-                Text(first.location).font(.title.bold())
-                Text("IP locations are estimates. Headers can be forged and may hide the sender.")
-                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                summary(first: first)
                 if missing { Text("Location database missing. Rebuild GeoTracker.").foregroundStyle(.red) }
-                if hops.contains(where: { $0.place != nil }) {
+                if showMap, hops.contains(where: { $0.place != nil }) {
                     routeMap.frame(minHeight: 130, idealHeight: 300, maxHeight: 300)
                         .layoutPriority(1)
                         .clipShape(RoundedRectangle(cornerRadius: 12))
@@ -94,9 +95,32 @@ public struct RouteView: View {
         }
     }
 
+    @ViewBuilder private func summary(first: Hop) -> some View {
+        if let relay = hops.first(where: { $0.place != nil }) {
+            HStack {
+                Label("First mapped relay · Hop \(relay.id) of \(hops.count)", systemImage: "server.rack")
+                Spacer()
+                if let ip = relay.ip { Text(ip).monospaced().textSelection(.enabled) }
+            }.font(.callout).foregroundStyle(.secondary)
+            Text(relay.location).font(.title.bold()).lineLimit(2)
+            Text(relay.id == 1
+                 ? "This is an estimated server location. The sender may be elsewhere."
+                 : "Earlier hops could not be mapped. This estimate is for the mail server only.")
+                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        } else {
+            Label("No mapped relays", systemImage: "mappin.slash").font(.title2.bold())
+            Text("First recorded hop: \(first.location)").foregroundStyle(.secondary)
+        }
+    }
+
     private var initialPosition: MapCameraPosition {
         let points = hops.compactMap { $0.place }.map { MKMapPoint($0.coordinate) }
-        guard points.count > 1 else { return .automatic }
+        guard let first = points.first else { return .automatic }
+        // Shared IP database coordinates are estimates, even when several relays coincide.
+        if points.allSatisfy({ $0.distance(to: first) < 10_000 }) {
+            return .region(MKCoordinateRegion(center: first.coordinate,
+                                              latitudinalMeters: 40_000, longitudinalMeters: 40_000))
+        }
         // Keep Pacific routes together when their endpoints straddle the date line.
         let width = MKMapRect.world.width
         let bounds = points.reduce(MKMapRect.null) { rect, point in
@@ -107,7 +131,6 @@ public struct RouteView: View {
             return rect.union(MKMapRect(x: x, y: point.y, width: 1, height: 1))
         }
         let area = wrapped.width < bounds.width ? wrapped : bounds
-        guard max(area.width, area.height) > 1 else { return .automatic }
         return .rect(area.insetBy(dx: -max(5000, area.width * 0.22),
                                   dy: -max(5000, area.height * 0.55)))
     }

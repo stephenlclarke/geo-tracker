@@ -88,3 +88,24 @@ func malformedHeaderRemainsReadable(_ value: String) {
     #expect(message.subject == value)
     #expect(message.sent.isEmpty)
 }
+
+@Test func differentMessagesCanShareARelayLocation() throws {
+    func route(_ address: String) -> [Hop] {
+        let message = MessageHeaders(text: """
+        Received: by inbox.example
+        Received: from outbound.example ([\(address)]) by mx.example
+        Received: by internal.example
+        Received: from submission.example by internal.example
+        """)
+        return Route.hops(message.received, database: database)
+    }
+
+    let first = try #require(route("159.183.162.1").first { $0.place != nil })
+    let second = try #require(route("159.183.151.1").first { $0.place != nil })
+    let third = try #require(route("8.8.8.8").first { $0.place != nil })
+    #expect(first.id == 3)
+    #expect(second.id == 3)
+    #expect(first.ip != second.ip)
+    #expect(first.place == second.place)
+    #expect(second.place != third.place)
+}
