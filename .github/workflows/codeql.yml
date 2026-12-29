@@ -1,0 +1,27 @@
+name: CodeQL
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+  actions: read
+
+jobs:
+  analyse:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: make dependencies
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: swift,c-cpp
+          build-mode: manual
+      - run: swift build -c release
+      - uses: github/codeql-action/analyze@v4

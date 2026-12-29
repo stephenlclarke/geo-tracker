@@ -6,7 +6,22 @@
   <img align="left" hspace="20" src="Assets/GeoTracker.png" width="200" alt="GeoTracker envelope and map pin" />
   <a href="#requirements"><img alt="macOS 14+" src="https://img.shields.io/badge/apple-macOS%2014%2B-lightgrey?logo=apple&amp;logoColor=white" /></a>
   <a href="https://github.com/stephenlclarke/geo-tracker/actions/workflows/ci.yml?query=branch%3Amain"><img alt="CI on main" src="https://github.com/stephenlclarke/geo-tracker/actions/workflows/ci.yml/badge.svg?branch=main" /></a>
+  <a href="https://github.com/stephenlclarke/geo-tracker/actions/workflows/codeql.yml?query=branch%3Amain"><img alt="CodeQL on main" src="https://github.com/stephenlclarke/geo-tracker/actions/workflows/codeql.yml/badge.svg?branch=main" /></a>
   <a href="Package.swift"><img alt="Swift 6" src="https://img.shields.io/badge/Swift-6-F05138?logo=swift&amp;logoColor=white" /></a>
+</p>
+
+<p>
+  <a href="https://sonarcloud.io/summary/new_code?id=stephenlclarke_geo-tracker"><img alt="Quality Gate Status" src="https://sonarcloud.io/api/project_badges/measure?project=stephenlclarke_geo-tracker&amp;metric=alert_status" /></a>
+  <a href="https://sonarcloud.io/summary/new_code?id=stephenlclarke_geo-tracker"><img alt="Route core coverage" src="https://sonarcloud.io/api/project_badges/measure?project=stephenlclarke_geo-tracker&amp;metric=coverage" /></a>
+  <a href="https://sonarcloud.io/summary/new_code?id=stephenlclarke_geo-tracker"><img alt="Bugs" src="https://sonarcloud.io/api/project_badges/measure?project=stephenlclarke_geo-tracker&amp;metric=bugs" /></a>
+  <a href="https://sonarcloud.io/summary/new_code?id=stephenlclarke_geo-tracker"><img alt="Code Smells" src="https://sonarcloud.io/api/project_badges/measure?project=stephenlclarke_geo-tracker&amp;metric=code_smells" /></a>
+  <a href="https://sonarcloud.io/summary/new_code?id=stephenlclarke_geo-tracker"><img alt="Security Rating" src="https://sonarcloud.io/api/project_badges/measure?project=stephenlclarke_geo-tracker&amp;metric=security_rating" /></a>
+  <a href="https://sonarcloud.io/summary/new_code?id=stephenlclarke_geo-tracker"><img alt="Maintainability Rating" src="https://sonarcloud.io/api/project_badges/measure?project=stephenlclarke_geo-tracker&amp;metric=sqale_rating" /></a>
+  <a href="https://sonarcloud.io/summary/new_code?id=stephenlclarke_geo-tracker"><img alt="Duplicated Lines" src="https://sonarcloud.io/api/project_badges/measure?project=stephenlclarke_geo-tracker&amp;metric=duplicated_lines_density" /></a>
+  <a href="https://sonarcloud.io/summary/new_code?id=stephenlclarke_geo-tracker"><img alt="Lines of Code" src="https://sonarcloud.io/api/project_badges/measure?project=stephenlclarke_geo-tracker&amp;metric=ncloc" /></a>
+  <a href="https://sonarcloud.io/summary/new_code?id=stephenlclarke_geo-tracker"><img alt="Reliability Rating" src="https://sonarcloud.io/api/project_badges/measure?project=stephenlclarke_geo-tracker&amp;metric=reliability_rating" /></a>
+  <a href="https://sonarcloud.io/summary/new_code?id=stephenlclarke_geo-tracker"><img alt="Vulnerabilities" src="https://sonarcloud.io/api/project_badges/measure?project=stephenlclarke_geo-tracker&amp;metric=vulnerabilities" /></a>
+  <a href="https://sonarcloud.io/summary/new_code?id=stephenlclarke_geo-tracker"><img alt="Technical Debt" src="https://sonarcloud.io/api/project_badges/measure?project=stephenlclarke_geo-tracker&amp;metric=sqale_index" /></a>
 </p>
 
 <p>
@@ -54,6 +69,10 @@ Use macOS 14 or later, Xcode with Swift 6 and an Apple Development signing ident
 The Codex Run action uses [script/build_and_run.sh](script/build_and_run.sh). These builds are for local use. They are not notarised.
 
 For a live check, use a message you control. Compare the route with Mail > View > Message > All Headers. Reply without sending, then compare the compose extension with the menu bar result. Check that a new draft shows no route.
+
+## Continuous integration
+
+CI runs the tests and builds an ad hoc signed app. Pushes to main also check the [SonarQube Cloud project](https://sonarcloud.io/dashboard?id=stephenlclarke_geo-tracker) using the commit SHA as the version and the previous version as the new code baseline. The coverage badge measures the route parser and database lookup. The app, extension UI and build scripts require separate checks. CodeQL analyses Swift and C on macOS.
 
 ## Data and licences
 
