@@ -94,7 +94,11 @@ public enum Route {
             } else {
                 nil
             }
-            let network = ip.flatMap { address in networks.flatMap { Network.find(address, in: $0) } }
+            let network: Network? = if let ip, let networks {
+                Network.find(ip, in: networks)
+            } else {
+                nil
+            }
             return Hop(id: index + 1, source: sender.first ?? "Unknown source",
                        receiver: by + 1 < words.count ? words[by + 1] : nil,
                        ip: ip, network: network, place: place,

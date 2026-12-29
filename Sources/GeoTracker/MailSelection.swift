@@ -1,4 +1,5 @@
 import AppKit
+import Carbon
 
 /// MailKit has no inbox selection callback. Cache only Mail's local message ID.
 @MainActor
@@ -32,28 +33,39 @@ final class MailSelection {
         return .unavailable
     }
 
+    private let script = NSAppleScript(source: """
+        on readselection(previousID, timeLimit)
+            with timeout of timeLimit seconds
+                tell application id "com.apple.mail"
+                    set chosen to selection
+                    if (count of chosen) is not 1 then return {"0", ""}
+                    set selectedMessage to item 1 of chosen
+                    set localID to (id of selectedMessage) as text
+                    if localID is previousID then return {localID, ""}
+                    return {localID, all headers of selectedMessage}
+                end tell
+            end timeout
+        end readselection
+        """)
+
     func read(automatic: Bool) -> Result {
-        // Only integers from the previous response enter the script, never header text.
         let previous: String
         if automatic, case .selected(let id) = state {
             previous = String(id)
         } else {
             previous = ""
         }
-        let script = NSAppleScript(source: """
-            with timeout of \(automatic ? 2 : 15) seconds
-                tell application id "com.apple.mail"
-                    set chosen to selection
-                    if (count of chosen) is not 1 then return {"0", ""}
-                    set selectedMessage to item 1 of chosen
-                    set localID to (id of selectedMessage) as text
-                    if localID is "\(previous)" then return {localID, ""}
-                    return {localID, all headers of selectedMessage}
-                end tell
-            end timeout
-            """)
+        let event = NSAppleEventDescriptor(eventClass: AEEventClass(kASAppleScriptSuite),
+                                           eventID: AEEventID(kASSubroutineEvent), targetDescriptor: nil,
+                                           returnID: AEReturnID(kAutoGenerateReturnID),
+                                           transactionID: AETransactionID(kAnyTransactionID))
+        event.setParam(NSAppleEventDescriptor(string: "readselection"), forKeyword: AEKeyword(keyASSubroutineName))
+        let arguments = NSAppleEventDescriptor.list()
+        arguments.insert(NSAppleEventDescriptor(string: previous), at: 1)
+        arguments.insert(NSAppleEventDescriptor(int32: automatic ? 2 : 15), at: 2)
+        event.setParam(arguments, forKeyword: AEKeyword(keyDirectObject))
         var error: NSDictionary?
-        let reply = script?.executeAndReturnError(&error)
+        let reply = script?.executeAppleEvent(event, error: &error)
         if (error?[NSAppleScript.errorNumber] as? Int) == -1743 { return .denied }
         return update(id: reply?.atIndex(1)?.stringValue.flatMap(Int.init),
                       headers: reply?.atIndex(2)?.stringValue, automatic: automatic)
