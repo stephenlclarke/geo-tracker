@@ -12,7 +12,7 @@ struct GeoTracker: App {
 @MainActor
 final class Delegate: NSObject, NSApplicationDelegate, NSToolbarDelegate {
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-    private let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 710),
+    private let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 780),
                                   styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
     private var pendingFiles: [URL]?
     private let track = NSToolbarItem.Identifier("TrackIt")

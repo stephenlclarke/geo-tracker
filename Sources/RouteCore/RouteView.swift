@@ -57,7 +57,8 @@ public struct RouteView: View {
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 if missing { Text("Location database missing. Rebuild GeoTracker.").foregroundStyle(.red) }
                 if hops.contains(where: { $0.place != nil }) {
-                    routeMap.frame(minHeight: 110, idealHeight: 200, maxHeight: 300)
+                    routeMap.frame(minHeight: 130, idealHeight: 300, maxHeight: 300)
+                        .layoutPriority(1)
                         .clipShape(RoundedRectangle(cornerRadius: 12))
                 }
                 HStack {
