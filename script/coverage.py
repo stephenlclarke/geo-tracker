@@ -7,6 +7,15 @@ import sys
 import xml.etree.ElementTree as ET
 
 
+def line_hits(entries: list[str]) -> dict[int, bool]:
+    lines = {}
+    for entry in entries:
+        if entry.startswith("DA:"):
+            number, count, *_ = entry[3:].split(",")
+            lines[int(number)] = int(count) > 0
+    return lines
+
+
 def main() -> None:
     root = Path(__file__).resolve().parent.parent
     bin_path = Path(subprocess.check_output(["swift", "build", "--show-bin-path"], cwd=root, text=True).strip())
@@ -29,11 +38,7 @@ def main() -> None:
         path = Path(source_file)
         if not path.is_relative_to(root / "Sources"):
             continue
-        lines = {}
-        for entry in entries:
-            if entry.startswith("DA:"):
-                number, count, *_ = entry[3:].split(",")
-                lines[int(number)] = int(count) > 0
+        lines = line_hits(entries)
         file = ET.SubElement(coverage, "file", path=str(path.relative_to(root)))
         for number, hit in sorted(lines.items()):
             ET.SubElement(file, "lineToCover", lineNumber=str(number), covered=str(hit).lower())
