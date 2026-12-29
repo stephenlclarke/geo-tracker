@@ -10,7 +10,8 @@ public struct Place: Hashable {
     public static func find(_ ip: String, in file: URL) -> Place? {
         guard publicAddress(ip) else { return nil }
         var label = [CChar](repeating: 0, count: 256)
-        var lat = 0.0, lon = 0.0
+        var lat = 0.0
+        var lon = 0.0
         guard lookupCity(file.path, ip, &label, label.count, &lat, &lon),
               abs(lat) <= 90, abs(lon) <= 180 else { return nil }
         return Place(name: label.withUnsafeBufferPointer { String(cString: $0.baseAddress!) },
@@ -83,9 +84,14 @@ public enum Route {
             let candidates = sender.flatMap { $0.components(separatedBy: CharacterSet(charactersIn: "[](),")) }
             let ip = candidates.lazy.map { $0.lowercased().hasPrefix("ipv6:") ? String($0.dropFirst(5)) : $0 }
                 .first { addressBytes($0) != nil }
+            let place: Place? = if let ip, let database {
+                Place.find(ip, in: database)
+            } else {
+                nil
+            }
             return Hop(id: index + 1, source: sender.first ?? "Unknown source",
                        receiver: by + 1 < words.count ? words[by + 1] : nil,
-                       ip: ip, place: database.flatMap { file in ip.flatMap { Place.find($0, in: file) } },
+                       ip: ip, place: place,
                        timestamp: parts.count == 2 ? parts[1].trimmingCharacters(in: .whitespacesAndNewlines) : nil)
         }
     }

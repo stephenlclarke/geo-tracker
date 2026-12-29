@@ -4,12 +4,16 @@ import SwiftUI
 
 @objc(TrackItExtension)
 final class TrackItExtension: NSObject, MEExtension {
-    func handler(for session: MEComposeSession) -> MEComposeSessionHandler { ComposeHandler() }
+    func handler(for _: MEComposeSession) -> MEComposeSessionHandler { ComposeHandler() }
 }
 
 final class ComposeHandler: NSObject, MEComposeSessionHandler {
-    func mailComposeSessionDidBegin(_ session: MEComposeSession) {}
-    func mailComposeSessionDidEnd(_ session: MEComposeSession) {}
+    func mailComposeSessionDidBegin(_: MEComposeSession) {
+        // Read headers only when the user clicks TrackIt.
+    }
+    func mailComposeSessionDidEnd(_: MEComposeSession) {
+        // The handler retains no message or session state to release.
+    }
 
     func viewController(for session: MEComposeSession) -> MEExtensionViewController {
         let original = session.composeContext.originalMessage

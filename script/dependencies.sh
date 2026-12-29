@@ -5,7 +5,8 @@ mkdir -p .build
 cd .build
 
 verify() {
-    printf '%s  %s\n' "$1" "$2" | shasum -a 256 -c -
+    local checksum="$1" file="$2"
+    printf '%s  %s\n' "$checksum" "$file" | shasum -a 256 -c -
 }
 
 version=1.14.1

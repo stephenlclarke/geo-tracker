@@ -5,10 +5,13 @@ public struct RouteView: View {
     private let hops: [Hop]
     private let empty: String
     private let missing: Bool
+    private let attribution: URL?
 
     public init(fields: [String], empty: String) {
         self.empty = empty
         let bundle = Bundle.main
+        attribution = (bundle.object(forInfoDictionaryKey: "GeoIPAttributionURL") as? String)
+            .flatMap(URL.init(string:))
         let plugin = bundle.builtInPlugInsURL.flatMap { Bundle(url: $0.appendingPathComponent("TrackIt.appex")) }
         let database = (plugin ?? bundle).url(forResource: "city", withExtension: "mmdb")
         missing = database == nil
@@ -50,7 +53,11 @@ public struct RouteView: View {
                         }
                     }
                 }.frame(minHeight: 105)
-                Link("IP Geolocation by DB-IP", destination: URL(string: "https://db-ip.com")!).font(.caption)
+                if let attribution {
+                    Link("IP Geolocation by DB-IP", destination: attribution).font(.caption)
+                } else {
+                    Text("IP Geolocation by DB-IP").font(.caption)
+                }
             }.padding(18)
         } else {
             ContentUnavailableView("TrackIt", systemImage: "envelope.open", description: Text(empty))

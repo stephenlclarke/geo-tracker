@@ -17,7 +17,7 @@ final class Delegate: NSObject, NSApplicationDelegate, NSToolbarDelegate {
     private let track = NSToolbarItem.Identifier("TrackIt")
     private let load = NSToolbarItem.Identifier("Open")
 
-    func applicationDidFinishLaunching(_ notification: Notification) {
+    func applicationDidFinishLaunching(_: Notification) {
         item.button?.title = "TrackIt"
         item.button?.target = self
         item.button?.action = #selector(statusClicked)
@@ -40,7 +40,7 @@ final class Delegate: NSObject, NSApplicationDelegate, NSToolbarDelegate {
         }
     }
 
-    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+    func applicationShouldHandleReopen(_: NSApplication, hasVisibleWindows _: Bool) -> Bool {
         present()
         return true
     }
@@ -110,7 +110,7 @@ final class Delegate: NSObject, NSApplicationDelegate, NSToolbarDelegate {
         }
     }
 
-    func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
+    func toolbarAllowedItemIdentifiers(_: NSToolbar) -> [NSToolbarItem.Identifier] {
         [load, .flexibleSpace, track]
     }
 
@@ -118,8 +118,8 @@ final class Delegate: NSObject, NSApplicationDelegate, NSToolbarDelegate {
         toolbarAllowedItemIdentifiers(toolbar)
     }
 
-    func toolbar(_ toolbar: NSToolbar, itemForItemIdentifier id: NSToolbarItem.Identifier,
-                 willBeInsertedIntoToolbar flag: Bool) -> NSToolbarItem? {
+    func toolbar(_: NSToolbar, itemForItemIdentifier id: NSToolbarItem.Identifier,
+                 willBeInsertedIntoToolbar _: Bool) -> NSToolbarItem? {
         let button = NSToolbarItem(itemIdentifier: id)
         button.label = id == track ? "TrackIt" : "Open .eml"
         button.image = NSImage(systemSymbolName: id == track ? "mappin.and.ellipse" : "folder", accessibilityDescription: button.label)

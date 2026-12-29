@@ -6,10 +6,14 @@ bool lookupCity(const char *path, const char *ip, char *label, size_t capacity,
                 double *latitude, double *longitude) {
     MMDB_s database;
     if (MMDB_open(path, MMDB_MODE_MMAP, &database) != MMDB_SUCCESS) return false;
-    int gai = 0, error = 0;
+    int gai = 0;
+    int error = 0;
     MMDB_lookup_result_s result = MMDB_lookup_string(&database, ip, &gai, &error);
     MMDB_entry_s entry = result.entry;
-    MMDB_entry_data_s country = {0}, city = {0}, lat = {0}, lon = {0};
+    MMDB_entry_data_s country = {0};
+    MMDB_entry_data_s city = {0};
+    MMDB_entry_data_s lat = {0};
+    MMDB_entry_data_s lon = {0};
     bool valid = !gai && !error && result.found_entry &&
         !MMDB_get_value(&entry, &country, "country", "iso_code", NULL) &&
         country.type == MMDB_DATA_TYPE_UTF8_STRING && country.data_size == 2 &&

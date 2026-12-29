@@ -42,4 +42,5 @@ esac
 case "$mode" in
     --verify) sleep 2; pgrep -x GeoTracker ;;
     --logs|--telemetry) exec /usr/bin/log stream --level info --predicate 'process == "GeoTracker" OR process == "TrackIt"' ;;
+    *) exit 0 ;;
 esac
